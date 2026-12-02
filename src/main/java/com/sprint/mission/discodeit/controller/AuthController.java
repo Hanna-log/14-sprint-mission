@@ -4,13 +4,16 @@ import com.sprint.mission.discodeit.dto.auth.JwtDto;
 import com.sprint.mission.discodeit.dto.auth.UserRoleUpdateRequest;
 import com.sprint.mission.discodeit.dto.user.UserDto;
 import com.sprint.mission.discodeit.security.DiscodeitUserDetails;
+import com.sprint.mission.discodeit.security.JwtInformation;
 import com.sprint.mission.discodeit.security.JwtTokenProvider;
 import com.sprint.mission.discodeit.service.AuthService;
 import com.sprint.mission.discodeit.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -30,6 +33,7 @@ public class AuthController {
 
     private final UserService userService;
     private final AuthService authService;
+    private final JwtTokenProvider jwtTokenProvider;
 
     @GetMapping("/csrf-token")
     public ResponseEntity<Void> getCsrfToken(CsrfToken csrfToken) {
@@ -47,7 +51,12 @@ public class AuthController {
     public ResponseEntity<JwtDto> refresh(
         @CookieValue(name = JwtTokenProvider.REFRESH_TOKEN_COOKIE_NAME, required = false)
         String refreshToken) {
-        return ResponseEntity.ok(authService.refresh(refreshToken));
+        JwtInformation jwtInformation = authService.refresh(refreshToken);
+        ResponseCookie cookie =
+            jwtTokenProvider.createRefreshTokenCookie(jwtInformation.refreshToken());
+        return ResponseEntity.ok()
+            .header(HttpHeaders.SET_COOKIE, cookie.toString())
+            .body(new JwtDto(jwtInformation.userDto(), jwtInformation.accessToken()));
     }
 
     @PutMapping("/role")
