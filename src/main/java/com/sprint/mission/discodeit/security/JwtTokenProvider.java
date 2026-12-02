@@ -16,11 +16,13 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
 @Component
 public class JwtTokenProvider {
 
+    public static final String REFRESH_TOKEN_COOKIE_NAME = "REFRESH_TOKEN";
     private static final String TYPE_CLAIM = "type";
     private static final String ACCESS_TYPE = "access";
     private static final String REFRESH_TYPE = "refresh";
@@ -56,6 +58,19 @@ public class JwtTokenProvider {
 
     public boolean isValidRefreshToken(String token) {
         return isValid(token, REFRESH_TYPE);
+    }
+
+    public ResponseCookie createRefreshTokenCookie(String refreshToken) {
+        return createCookie(refreshToken, refreshTokenValidity);
+    }
+
+    private ResponseCookie createCookie(String value, Duration maxAge) {
+        return ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, value)
+            .httpOnly(true)
+            .sameSite("Lax")
+            .path("/api/auth")
+            .maxAge(maxAge)
+            .build();
     }
 
     private String createToken(UUID userId, String type, Duration validity) {
