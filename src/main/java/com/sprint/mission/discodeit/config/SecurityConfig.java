@@ -60,7 +60,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf-token").permitAll()
                 .requestMatchers(HttpMethod.POST,
-                    "/api/users", "/api/auth/login", "/api/auth/logout").permitAll()
+                    "/api/users", "/api/auth/login", "/api/auth/logout",
+                    "/api/auth/refresh").permitAll()
                 .requestMatchers(new NegatedRequestMatcher(new AntPathRequestMatcher("/api/**")))
                 .permitAll()
                 .anyRequest().authenticated()
