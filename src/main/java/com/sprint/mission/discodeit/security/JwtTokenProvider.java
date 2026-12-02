@@ -60,6 +60,14 @@ public class JwtTokenProvider {
         return isValid(token, REFRESH_TYPE);
     }
 
+    public UUID getUserId(String token) {
+        try {
+            return UUID.fromString(SignedJWT.parse(token).getJWTClaimsSet().getSubject());
+        } catch (ParseException e) {
+            throw new IllegalArgumentException("토큰을 읽을 수 없습니다.", e);
+        }
+    }
+
     public ResponseCookie createRefreshTokenCookie(String refreshToken) {
         return createCookie(refreshToken, refreshTokenValidity);
     }
