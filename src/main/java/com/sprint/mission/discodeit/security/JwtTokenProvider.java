@@ -72,6 +72,10 @@ public class JwtTokenProvider {
         return createCookie(refreshToken, refreshTokenValidity);
     }
 
+    public ResponseCookie createExpiredRefreshTokenCookie() {
+        return createCookie("", Duration.ZERO);
+    }
+
     private ResponseCookie createCookie(String value, Duration maxAge) {
         return ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, value)
             .httpOnly(true)
