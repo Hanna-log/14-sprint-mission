@@ -26,6 +26,7 @@ public class JwtLoginSuccessHandler implements AuthenticationSuccessHandler {
     private final UserService userService;
     private final UserStatusService userStatusService;
     private final JwtTokenProvider jwtTokenProvider;
+    private final JwtRegistry jwtRegistry;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -35,6 +36,8 @@ public class JwtLoginSuccessHandler implements AuthenticationSuccessHandler {
         userStatusService.updateByUserId(userId, new UserStatusUpdateRequest(Instant.now()));
         String accessToken = jwtTokenProvider.createAccessToken(userId);
         String refreshToken = jwtTokenProvider.createRefreshToken(userId);
+        jwtRegistry.registerJwtInformation(
+            new JwtInformation(userDetails.getUserDto(), accessToken, refreshToken));
         response.addHeader(HttpHeaders.SET_COOKIE,
             jwtTokenProvider.createRefreshTokenCookie(refreshToken).toString());
         response.setStatus(HttpServletResponse.SC_OK);

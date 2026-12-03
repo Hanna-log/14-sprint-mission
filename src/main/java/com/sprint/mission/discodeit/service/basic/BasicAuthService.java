@@ -8,6 +8,7 @@ import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.security.JwtInformation;
+import com.sprint.mission.discodeit.security.JwtRegistry;
 import com.sprint.mission.discodeit.security.JwtTokenProvider;
 import com.sprint.mission.discodeit.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class BasicAuthService implements AuthService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final JwtTokenProvider jwtTokenProvider;
+    private final JwtRegistry jwtRegistry;
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
@@ -39,15 +41,18 @@ public class BasicAuthService implements AuthService {
     @Transactional(readOnly = true)
     @Override
     public JwtInformation refresh(String refreshToken) {
-        if (refreshToken == null || !jwtTokenProvider.isValidRefreshToken(refreshToken)) {
+        if (refreshToken == null || !jwtTokenProvider.isValidRefreshToken(refreshToken)
+            || !jwtRegistry.hasActiveJwtInformationByRefreshToken(refreshToken)) {
             throw new InvalidRefreshTokenException();
         }
         UserDto userDto = userRepository.findById(jwtTokenProvider.getUserId(refreshToken))
             .map(userMapper::toDto)
             .orElseThrow(InvalidRefreshTokenException::new);
-        return new JwtInformation(
+        JwtInformation jwtInformation = new JwtInformation(
             userDto,
             jwtTokenProvider.createAccessToken(userDto.id()),
             jwtTokenProvider.createRefreshToken(userDto.id()));
+        jwtRegistry.rotateJwtInformation(refreshToken, jwtInformation);
+        return jwtInformation;
     }
 }

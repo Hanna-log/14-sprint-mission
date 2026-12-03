@@ -20,6 +20,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final DiscodeitUserDetailsService userDetailsService;
+    private final JwtRegistry jwtRegistry;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -32,7 +33,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void authenticate(String accessToken) {
-        if (!jwtTokenProvider.isValidAccessToken(accessToken)) {
+        if (!jwtTokenProvider.isValidAccessToken(accessToken)
+            || !jwtRegistry.hasActiveJwtInformationByAccessToken(accessToken)) {
             return;
         }
         userDetailsService.findById(jwtTokenProvider.getUserId(accessToken))
