@@ -6,14 +6,18 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class InMemoryJwtRegistry implements JwtRegistry {
 
     private static final int MAX_ACTIVE_JWT_COUNT = 1;
 
     private final Map<UUID, Queue<JwtInformation>> origin = new ConcurrentHashMap<>();
+    private final JwtTokenProvider jwtTokenProvider;
 
     @Override
     public void registerJwtInformation(JwtInformation jwtInformation) {
@@ -49,6 +53,16 @@ public class InMemoryJwtRegistry implements JwtRegistry {
         if (queue != null && queue.removeIf(info -> info.refreshToken().equals(refreshToken))) {
             queue.add(newJwtInformation);
         }
+    }
+
+    @Scheduled(fixedDelay = 1000 * 60 * 5)
+    @Override
+    public void clearExpiredJwtInformation() {
+        origin.keySet().forEach(userId -> origin.computeIfPresent(userId, (id, queue) -> {
+            queue.removeIf(
+                info -> !jwtTokenProvider.isValidRefreshToken(info.refreshToken()));
+            return queue.isEmpty() ? null : queue;
+        }));
     }
 
     private Stream<JwtInformation> findAll() {
