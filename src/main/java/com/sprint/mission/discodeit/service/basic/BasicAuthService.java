@@ -34,6 +34,7 @@ public class BasicAuthService implements AuthService {
         User user = userRepository.findById(request.userId())
             .orElseThrow(() -> new UserNotFoundException(request.userId()));
         user.updateRole(request.newRole());
+        jwtRegistry.invalidateJwtInformationByUserId(user.getId());
         log.info("권한 수정 완료: userId={}, role={}", user.getId(), user.getRole());
         return userMapper.toDto(user);
     }
