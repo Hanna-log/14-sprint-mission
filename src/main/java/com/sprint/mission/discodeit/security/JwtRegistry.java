@@ -8,6 +8,8 @@ public interface JwtRegistry {
 
     void invalidateJwtInformationByUserId(UUID userId);
 
+    boolean hasActiveJwtInformationByUserId(UUID userId);
+
     boolean hasActiveJwtInformationByAccessToken(String accessToken);
 
     boolean hasActiveJwtInformationByRefreshToken(String refreshToken);

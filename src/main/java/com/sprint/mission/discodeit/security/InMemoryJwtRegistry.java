@@ -38,6 +38,11 @@ public class InMemoryJwtRegistry implements JwtRegistry {
     }
 
     @Override
+    public boolean hasActiveJwtInformationByUserId(UUID userId) {
+        return origin.containsKey(userId);
+    }
+
+    @Override
     public boolean hasActiveJwtInformationByAccessToken(String accessToken) {
         return findAll().anyMatch(info -> info.accessToken().equals(accessToken));
     }
