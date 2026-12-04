@@ -11,12 +11,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class InMemoryJwtRegistry implements JwtRegistry {
 
+    private static final int MAX_ACTIVE_JWT_COUNT = 1;
+
     private final Map<UUID, Queue<JwtInformation>> origin = new ConcurrentHashMap<>();
 
     @Override
     public void registerJwtInformation(JwtInformation jwtInformation) {
-        origin.computeIfAbsent(jwtInformation.userDto().id(), id -> new ConcurrentLinkedQueue<>())
-            .add(jwtInformation);
+        origin.compute(jwtInformation.userDto().id(), (userId, queue) -> {
+            Queue<JwtInformation> activeQueue =
+                queue == null ? new ConcurrentLinkedQueue<>() : queue;
+            while (activeQueue.size() >= MAX_ACTIVE_JWT_COUNT) {
+                activeQueue.poll();
+            }
+            activeQueue.add(jwtInformation);
+            return activeQueue;
+        });
+    }
+
+    @Override
+    public void invalidateJwtInformationByUserId(UUID userId) {
+        origin.remove(userId);
     }
 
     @Override
